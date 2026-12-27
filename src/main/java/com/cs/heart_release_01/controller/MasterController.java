@@ -1,18 +1,14 @@
 package com.cs.heart_release_01.controller;
 
 import com.cs.heart_release_01.entity.Master;
-import com.cs.heart_release_01.entity.User;
 import com.cs.heart_release_01.service.MasterService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
-import org.springframework.scheduling.support.SimpleTriggerContext;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.List;
 
 /**

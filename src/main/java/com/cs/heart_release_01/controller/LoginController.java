@@ -10,6 +10,8 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,6 +28,7 @@ import javax.annotation.Resource;
 @Api(tags = {"登陆"})
 @RequestMapping("/login")
 public class LoginController {
+    private static final Logger log = LoggerFactory.getLogger(LoginController.class);
 
     @Resource
     private UserService userService;
@@ -45,7 +48,8 @@ public class LoginController {
         try {
             openId = userService.login(code);
         }catch (Exception e){
-            return ResultUtil.Error("500","登陆失败：",e.toString());
+            log.error("登陆失败", e);
+            return ResultUtil.Error("500","登陆失败：",null);
         }
         //判断数据库中有无该用户
         User user = userService.queryByOpenId(openId);
@@ -73,9 +77,9 @@ public class LoginController {
         String openId;
         try {
             openId = masterService.login(code);
-            System.out.println(openId);
         }catch (Exception e){
-            return ResultUtil.Error("500","登陆失败：",e.toString());
+            log.error("登陆失败", e);
+            return ResultUtil.Error("500","登陆失败：",null);
 
         }
         //判断数据库中有无该用户
@@ -88,7 +92,6 @@ public class LoginController {
             Master insert = masterService.insert(master1);
             return ResultUtil.Success(insert);
         }else {
-            System.out.println(master.toString());
             return ResultUtil.Success(master);
         }
 

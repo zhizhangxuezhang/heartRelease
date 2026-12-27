@@ -1,6 +1,8 @@
 package com.cs.heart_release_01.util;
 
 import org.apache.http.client.methods.CloseableHttpResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.apache.http.client.methods.HttpGet;
 import org.apache.http.client.utils.URIBuilder;
 import org.apache.http.impl.client.CloseableHttpClient;
@@ -17,6 +19,8 @@ import java.util.Map;
  * @date 2020/9/29 18:14
  */
 public class Http {
+    private static final Logger log = LoggerFactory.getLogger(Http.class);
+
     public static String doGet(String url, Map<String, String> param) {
 
         // 创建Httpclient对象
@@ -36,7 +40,7 @@ public class Http {
 
             // 创建http GET请求
             HttpGet httpGet = new HttpGet(uri);
-            System.out.println(url);
+            log.debug("发起 GET 请求: {}", url);
 
             // 执行请求
             response = httpclient.execute(httpGet);
@@ -45,7 +49,7 @@ public class Http {
                 resultString = EntityUtils.toString(response.getEntity(), "UTF-8");
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("GET 请求执行失败", e);
         } finally {
             try {
                 if (response != null) {
@@ -53,7 +57,7 @@ public class Http {
                 }
                 httpclient.close();
             } catch (IOException e) {
-                e.printStackTrace();
+                log.error("关闭 HTTP 资源失败", e);
             }
         }
         return resultString;

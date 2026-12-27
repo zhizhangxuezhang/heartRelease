@@ -1,14 +1,14 @@
 package com.cs.heart_release_01.controller;
 
-import com.cs.heart_release_01.entity.Master;
 import com.cs.heart_release_01.entity.Order;
 import com.cs.heart_release_01.service.OrderService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
-import org.omg.PortableServer.LIFESPAN_POLICY_ID;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import javax.annotation.Resource;
 import java.text.ParseException;
@@ -84,10 +84,23 @@ public class OrderController {
             @ApiImplicitParam(paramType = "query", name = "id", dataType = "int", required = true, value = "订单id")
     })
     public Order updateOne_2(Integer id) throws ParseException {
+        //根据id获取数据库中对应订单
+        Order existing = orderService.queryById(id);
+        if (existing == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "订单不存在");
+        }
+        //终态订单不再回退状态
+        Integer state = existing.getOrderState();
+        if (state != null && (state == -1 || state == -2 || state == 2)) {
+            return existing;
+        }
+        //根据id获取数据库中对应对象的预约时间
+        String appointmentTime = existing.getAppointmentTime();
+        if (appointmentTime == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "预约时间为空");
+        }
         //获取当前的时间
         Date date = new Date();
-        //根据id获取数据库中对应对象的预约时间
-        String appointmentTime = orderService.queryById(id).getAppointmentTime();
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         Date format = sdf.parse(appointmentTime);
         //比较这两个时间
@@ -99,7 +112,7 @@ public class OrderController {
             Order update = orderService.update(order);
             return update;
         }else {
-            return orderService.queryById(id);
+            return existing;
         }
     }
     //用户取消，为失败订单-1

@@ -9,6 +9,8 @@ import com.aliyun.oss.model.ObjectMetadata;
 import com.cs.heart_release_01.oss.entity.OssEntity;
 import com.cs.heart_release_01.oss.service.AliOssService;
 import org.joda.time.DateTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -26,6 +28,8 @@ import java.util.UUID;
  */
 @Service
 public class AliOssServiceImpl implements AliOssService, InitializingBean {
+    private static final Logger log = LoggerFactory.getLogger(AliOssServiceImpl.class);
+
     @Autowired
     private OssEntity ossEntity;
 
@@ -48,19 +52,36 @@ public class AliOssServiceImpl implements AliOssService, InitializingBean {
     @Override
     public void createBucket() {
         OSS ossClient = new OSSClientBuilder().build(endpoint, accessKeyId,accessKeySecret);
-        if(ossClient.doesBucketExist(bucketName)) {
-            throw new RuntimeException(bucketName+ "在对象存储的Bucket列表中已经存在");
-        } else {
-            ossClient.createBucket(bucketName);
+        try {
+            if(ossClient.doesBucketExist(bucketName)) {
+                throw new RuntimeException(bucketName+ "在对象存储的Bucket列表中已经存在");
+            } else {
+                ossClient.createBucket(bucketName);
+            }
+        } finally {
+            ossClient.shutdown();
         }
-        ossClient.shutdown();
     }
 
     @Override
     public String upload(MultipartFile file) {
-        String uploadUrl = null;
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("上传文件为空");
+        }
+        //获取上传文件的全名称
+        String originalFilename = file.getOriginalFilename();
+        int dotIndex = originalFilename == null ? -1 : originalFilename.lastIndexOf(".");
+        if (dotIndex < 0) {
+            throw new IllegalArgumentException("上传文件缺少扩展名");
+        }
+        //获取上传文件的扩展名
+        String fileType = originalFilename.substring(dotIndex);
+        if (!fileType.matches("\\.[A-Za-z0-9]+")) {
+            throw new IllegalArgumentException("上传文件扩展名非法");
+        }
+        OSS ossClient = new OSSClientBuilder().build(endpoint, accessKeyId, accessKeySecret);
+        InputStream inputStream = null;
         try {
-            OSS ossClient = new OSSClientBuilder().build(endpoint, accessKeyId, accessKeySecret);
             if(!ossClient.doesBucketExist(bucketName)){
                 //创建Bucket
                 ossClient.createBucket(bucketName);
@@ -68,15 +89,11 @@ public class AliOssServiceImpl implements AliOssService, InitializingBean {
                 ossClient.setBucketAcl(bucketName, CannedAccessControlList.PublicRead);
             }
             //获取上传的文件流
-            InputStream inputStream = file.getInputStream();
+            inputStream = file.getInputStream();
             //构建日期的文件夹路径    avator/2020/10/14/文件名
             String datePath = new DateTime().toString("yyyy/MM/dd");
-            //获取上传文件的全名称
-            String originalFilename = file.getOriginalFilename();
             //获取UUID,并去除横杠    a98059d4-633c-4b55-b310-93c997cf8038
             String fileName = UUID.randomUUID().toString().replaceAll("-", "");
-            //获取上传文件的扩展名
-            String fileType = originalFilename.substring(originalFilename.lastIndexOf("."));
             //拼接文件名称
             String newName = fileName + fileType;
             //生成文件夹+文件名    avator/2020/10/14/a98059d4633c4b55b31093c997cf8038.jpg
@@ -89,15 +106,24 @@ public class AliOssServiceImpl implements AliOssService, InitializingBean {
             objectMetadata.setContentType(getContentType(fileType));
             //上传文件
             ossClient.putObject(bucketName,fileName,inputStream,objectMetadata);
-            //关闭ossClient
-            ossClient.shutdown();
-            //默认十年不过期
+            //默认十年不过期（必须在关闭 ossClient 之前生成签名 URL）
             Date expiration = new Date(System.currentTimeMillis() + 3600L * 1000 * 24 * 365 * 10);
-            uploadUrl = ossClient.generatePresignedUrl(bucketName, fileName, expiration).toString();
-        } catch (IOException e) {
-            e.printStackTrace();
+            String presignedUrl = ossClient.generatePresignedUrl(bucketName, fileName, expiration).toString();
+            int queryIndex = presignedUrl.indexOf('?');
+            return queryIndex >= 0 ? presignedUrl.substring(0, queryIndex) : presignedUrl;
+        } catch (Exception e) {
+            log.error("OSS 上传失败", e);
+            throw new IllegalStateException("上传文件失败", e);
+        } finally {
+            if (inputStream != null) {
+                try {
+                    inputStream.close();
+                } catch (IOException e) {
+                    log.warn("关闭上传文件流失败", e);
+                }
+            }
+            ossClient.shutdown();
         }
-        return uploadUrl.substring(0,uploadUrl.indexOf("?"));
     }
 
     @Override
@@ -108,20 +134,26 @@ public class AliOssServiceImpl implements AliOssService, InitializingBean {
     @Override
     public void listFile() {
         OSS ossClient = new OSSClientBuilder().build(endpoint, accessKeyId, accessKeySecret);
-        ObjectListing objectListing = ossClient.listObjects(bucketName);
-        for (OSSObjectSummary ossObjectSummary : objectListing.getObjectSummaries()) {
-            System.out.println("-"+ossObjectSummary.getKey()+" "+"(size = "+ ossObjectSummary.getSize() + ")");
+        try {
+            ObjectListing objectListing = ossClient.listObjects(bucketName);
+            for (OSSObjectSummary ossObjectSummary : objectListing.getObjectSummaries()) {
+                log.info("-{} (size = {})", ossObjectSummary.getKey(), ossObjectSummary.getSize());
+            }
+        } finally {
+            //关闭ossClient
+            ossClient.shutdown();
         }
-        //关闭ossClient
-        ossClient.shutdown();
     }
 
     @Override
     public void deleteFile(String fileName) {
         String objectName = fileName;
         OSS ossClient = new OSSClientBuilder().build(endpoint, accessKeyId, accessKeySecret);
-        ossClient.deleteObject(bucketName,objectName);
-        ossClient.shutdown();
+        try {
+            ossClient.deleteObject(bucketName,objectName);
+        } finally {
+            ossClient.shutdown();
+        }
     }
 
     public static String getContentType(String FilenameExtension) {
