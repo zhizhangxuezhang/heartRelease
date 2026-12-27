@@ -1,8 +1,6 @@
 package com.cs.heart_release_01.dao;
 
 import com.cs.heart_release_01.entity.Master;
-import com.cs.heart_release_01.entity.Music;
-import com.cs.heart_release_01.entity.User;
 import org.apache.ibatis.annotations.Param;
 import java.util.List;
 

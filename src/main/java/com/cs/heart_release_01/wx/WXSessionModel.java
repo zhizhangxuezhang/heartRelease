@@ -8,6 +8,8 @@ package com.cs.heart_release_01.wx;
 public class WXSessionModel {
     private  String session_key;
     private  String openid;
+    private Integer errcode;
+    private String errmsg;
     public String getSession_key() {
         return session_key;
     }
@@ -17,7 +19,22 @@ public class WXSessionModel {
     public String getOpenid() {
         return openid;
     }
-    public void setOpenID(String openid) {
+    public void setOpenid(String openid) {
         this.openid = openid;
+    }
+    public void setOpenID(String openid) {
+        setOpenid(openid);
+    }
+    public Integer getErrcode() {
+        return errcode;
+    }
+    public void setErrcode(Integer errcode) {
+        this.errcode = errcode;
+    }
+    public String getErrmsg() {
+        return errmsg;
+    }
+    public void setErrmsg(String errmsg) {
+        this.errmsg = errmsg;
     }
 }

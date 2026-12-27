@@ -6,6 +6,7 @@ import com.cs.heart_release_01.service.MasterService;
 import com.cs.heart_release_01.util.Http;
 import com.cs.heart_release_01.util.JsonUtils;
 import com.cs.heart_release_01.wx.WXSessionModel;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -23,6 +24,11 @@ import java.util.Map;
 public class MasterServiceImpl implements MasterService {
     @Resource
     private MasterDao masterDao;
+
+    @Value("${wx.appid:}")
+    private String appid;
+    @Value("${wx.secret:}")
+    private String secret;
 
     /**
      * 通过ID查询单条数据
@@ -88,17 +94,19 @@ public class MasterServiceImpl implements MasterService {
         String url = "https://api.weixin.qq.com/sns/jscode2session";
         //map集合存放信息
         Map<String, String> param = new HashMap<>();
-        param.put("appid", "wx0bf4467902a62fb9");
-        param.put("secret", "xxxxxx");
+        param.put("appid", appid);
+        param.put("secret", secret);
         param.put("js_code", code);
         param.put("grant_type", "authorization_code");
         //调用自定义的doget方法，返回一个带有openid和sessionkey的string类型的结果
         String wxResult = Http.doGet(url, param);
         //将结果转化为model的形式--格式转换
         WXSessionModel model = JsonUtils.jsonToPojo(wxResult, WXSessionModel.class);
+        if (model == null || model.getErrcode() != null || model.getOpenid() == null) {
+            throw new IllegalStateException("微信登录失败");
+        }
         //获取open_id
-        String open_id = model.getOpenid();
-        return open_id;
+        return model.getOpenid();
     }
 
     @Override

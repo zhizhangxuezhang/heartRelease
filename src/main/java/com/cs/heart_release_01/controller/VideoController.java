@@ -1,11 +1,8 @@
 package com.cs.heart_release_01.controller;
 
-import com.cs.heart_release_01.entity.Music;
 import com.cs.heart_release_01.entity.Video;
 import com.cs.heart_release_01.service.VideoService;
 import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.web.bind.annotation.*;
 

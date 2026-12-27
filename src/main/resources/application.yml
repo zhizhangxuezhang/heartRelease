@@ -1,5 +1,8 @@
 alioss:
-  endpoint: oss-cn-xxx.xxx.xx
-  accessKeyId: xxx
-  accessKeySecret: xxx
-  bucketName: xxx
+  endpoint: ${ALIOSS_ENDPOINT:}
+  accessKeyId: ${ALIOSS_ACCESS_KEY_ID:}
+  accessKeySecret: ${ALIOSS_ACCESS_KEY_SECRET:}
+  bucketName: ${ALIOSS_BUCKET_NAME:}
+wx:
+  appid: ${WX_APPID:}
+  secret: ${WX_SECRET:}

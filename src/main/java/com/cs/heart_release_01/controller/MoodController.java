@@ -1,9 +1,7 @@
 package com.cs.heart_release_01.controller;
 
-import com.cs.heart_release_01.entity.Master;
 import com.cs.heart_release_01.entity.Mood;
 import com.cs.heart_release_01.oss.service.AliOssService;
-import com.cs.heart_release_01.result.FileUploadResult;
 import com.cs.heart_release_01.service.MoodService;
 import io.swagger.annotations.*;
 import org.springframework.web.bind.annotation.*;
@@ -63,8 +61,11 @@ public class MoodController {
             @ApiImplicitParam(paramType = "query", name = "user_id", dataType = "int", required = true, value = "用户id")
     })
     public Mood createOne(String content, @ApiParam(value = "图片",required = false)MultipartFile picture, boolean is_anonymous, Integer user_id) throws IOException {
-        //上传照片并放回文件路径
-        String upload = aliOssService.upload(picture);
+        //上传照片并返回文件路径（图片可选）
+        String upload = null;
+        if (picture != null && !picture.isEmpty()) {
+            upload = aliOssService.upload(picture);
+        }
         //创建当前的时间并格式化
         Date date = new Date();
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
